@@ -38,11 +38,12 @@ return array(
         'form_title_account' => 'Аккаунт',
         'form_title_char' => 'Персонаж',
         'form_title_char_select' => 'Выберите персонажа',
+        'form_title_select' => 'Выберите…',
         'error_account_char_not_found' => 'На этом аккаунте нет персонажей',
         'form_title_title' => 'Тема',
         'form_title_title_text' => 'Укажите тему сообщения',
         'form_title_title_files' => 'Прикрепить изображения
-            <div style="font-size: 0.8em;">Общий размер не превышает 2&nbsp;МБ</div>
+            <div style="font-size: 0.8em;">До {files} шт., каждое до {size}&nbsp;МБ</div>
             <div style="font-size: 0.8em;">В формате JPG, GIF или PNG</div>',
 
         //Пропал предмет
@@ -136,11 +137,12 @@ return array(
         'form_title_account' => 'Game Account',
         'form_title_char' => 'Character',
         'form_title_char_select' => 'Choose a character',
+        'form_title_select' => 'Select…',
         'error_account_char_not_found' => 'There are no characters on this game account.',
         'form_title_title' => 'Subject',
         'form_title_title_text' => 'Specify the subject of your ticket',
         'form_title_title_files' => 'Attach images
-            <div style="font-size: 0.8em;">The total file size cannot exceed 2&nbsp;MB</div>
+            <div style="font-size: 0.8em;">Up to {files} files, up to {size}&nbsp;MB each</div>
             <div style="font-size: 0.8em;">JPG, GIF or PNG format accepted</div>',
 
         //Пропал предмет
@@ -236,11 +238,12 @@ return array(
         'form_title_account' => 'Game Account',
         'form_title_char' => 'Χαρακτήρας',
         'form_title_char_select' => 'Επιλέξτε χαρακτήρα',
+        'form_title_select' => 'Επιλέξτε…',
         'error_account_char_not_found' => 'Δεν υπάρχουν χαρακτήρες σε αυτό το game account.',
         'form_title_title' => 'Θέμα',
         'form_title_title_text' => 'Καθορίστε το θέμα του αιτήματός σας',
         'form_title_title_files' => 'Επισύναψη εικόνων
-            <div style="font-size: 0.8em;">Το συνολικό μέγεθος δεν μπορεί να ξεπερνάει τα 2&nbsp;MB</div>
+            <div style="font-size: 0.8em;">Έως {files} αρχεία, έως {size}&nbsp;MB το καθένα</div>
             <div style="font-size: 0.8em;">Αποδεκτές μορφές: JPG, GIF ή PNG</div>',
 
         //Пропал предмет
@@ -336,11 +339,12 @@ return array(
         'form_title_account' => 'Cuenta de Juego',
         'form_title_char' => 'Personaje',
         'form_title_char_select' => 'Selecciona un personaje',
+        'form_title_select' => 'Selecciona…',
         'error_account_char_not_found' => 'No hay personajes en esta cuenta de juego.',
         'form_title_title' => 'Tema',
         'form_title_title_text' => 'Especifica el tema de tu ticket',
         'form_title_title_files' => 'Adjunta imágenes
-            <div style="font-size: 0.8em;">El tamaño total del archivo no puede exceder de 2&nbsp;MB</div>
+            <div style="font-size: 0.8em;">Hasta {files} archivos, de hasta {size}&nbsp;MB cada uno</div>
             <div style="font-size: 0.8em;">Formatos aceptados: JPG, GIF or PNG</div>',
 
         //Пропал предмет
@@ -434,11 +438,12 @@ return array(
         'form_title_account' => 'Conta do jogo',
         'form_title_char' => 'Personagem',
         'form_title_char_select' => 'Escolha o personagem',
+        'form_title_select' => 'Selecione…',
         'error_account_char_not_found' => 'Não há personagens nesta conta de jogo.',
         'form_title_title' => 'Assunto',
         'form_title_title_text' => 'Especifique o assunto do seu ticket',
         'form_title_title_files' => 'Anexar imagens
-            <div style="font-size: 0.8em;">O tamanho total do arquivo não pode exceder 2&nbsp;MB</div>
+            <div style="font-size: 0.8em;">Até {files} arquivos, de até {size}&nbsp;MB cada</div>
             <div style="font-size: 0.8em;">Formatos JPG, GIF ou PNG aceitos</div>',
 
         //Пропал предмет
@@ -527,11 +532,12 @@ return array(
         'form_title_account' => '游戏帐号',
         'form_title_char' => '人物',
         'form_title_char_select' => '选择角色',
+        'form_title_select' => '请选择…',
         'error_account_char_not_found' => '这个游戏帐户上没有任何角色.',
         'form_title_title' => '主题',
         'form_title_title_text' => '指定票证的主题',
         'form_title_title_files' => '附加图像
-            <div style="font-size: 0.8em;">文件总大小不能超过2&nbsp;MB</div>
+            <div style="font-size: 0.8em;">最多{files}个文件，每个不超过{size}&nbsp;MB</div>
             <div style="font-size: 0.8em;">接受JPG、GIF或PNG格式</div>',
 
         //Пропал предмет
@@ -627,11 +633,12 @@ return array(
         'form_title_account' => '게임 계정',
         'form_title_char' => '캐릭터',
         'form_title_char_select' => '캐릭터 선택',
+        'form_title_select' => '선택하세요…',
         'error_account_char_not_found' => '이 게임 계정에는 캐릭터가 없습니다.',
         'form_title_title' => '주제',
         'form_title_title_text' => '항공권의 주제를 지정하십시오',
         'form_title_title_files' => '그림 첨부
-            <div style="font-size: 0.8em;">전체 파일 크기가 2를 초과할 수 없습니&nbsp;MB</div>
+            <div style="font-size: 0.8em;">최대 {files}개, 파일당 {size}&nbsp;MB 이하</div>
             <div style="font-size: 0.8em;">JPG, PI 또는 PNG형식이 허용됩니다</div>',
 
         //Пропал предмет

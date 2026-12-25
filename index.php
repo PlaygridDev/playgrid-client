@@ -113,6 +113,8 @@ $ignore_detect_lang_page = array(
     '/api/premium_club',
     '/api/daily_rewards',
     '/api/gift_code',
+    '/api/support',
+    '/api/support_attachment',
     '/api/money_withdrawal',
     '/api/item',
     '/api/sync_currency_rates',

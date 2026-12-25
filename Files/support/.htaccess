@@ -1,3 +1,35 @@
-php_flag engine off
-RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .pht .phar
-RemoveType .php .phtml .php3 .php4 .php5 .php7 .pht .phar
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php5.c>
+    php_flag engine off
+</IfModule>
+
+<IfModule mod_mime.c>
+    RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .pht .phar .phps
+    RemoveType .php .phtml .php3 .php4 .php5 .php7 .php8 .pht .phar .phps
+</IfModule>
+
+<IfModule mod_authz_core.c>
+    Require all denied
+    <FilesMatch "^[A-Za-z0-9_-]+\.(jpg|png|gif)$">
+        Require all granted
+    </FilesMatch>
+</IfModule>
+
+<IfModule !mod_authz_core.c>
+    Order deny,allow
+    Deny from all
+    <FilesMatch "^[A-Za-z0-9_-]+\.(jpg|png|gif)$">
+        Order allow,deny
+        Allow from all
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set Content-Security-Policy "sandbox"
+</IfModule>

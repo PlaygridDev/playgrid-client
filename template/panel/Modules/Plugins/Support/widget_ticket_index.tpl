@@ -50,6 +50,7 @@
                                 </div>
                             </a>
                         </div>
+                        {if $.php.in_array(8, $base_categories)}
                         <div class="col-md-4">
 
                             <a class="block block-link-pop text-right bg-earth new-ticket-btn" data-category="8" href="javascript:void(0)">
@@ -62,6 +63,8 @@
                                 </div>
                             </a>
                         </div>
+                        {/if}
+                        {if $.php.in_array(6, $base_categories)}
                         <div class="col-md-4">
 
                             <a class="block block-link-pop text-right bg-corporate new-ticket-btn" data-category="6" href="javascript:void(0)">
@@ -74,6 +77,7 @@
                                 </div>
                             </a>
                         </div>
+                        {/if}
                     </div>
 
 
@@ -236,25 +240,32 @@
 
                 /* If message and chat window exists*/
                 if (chatMsg && chatWindow.length) {
-                    let attachment = '';
+                    let own = chatMsgLevel == '0';
+                    let footer = jQuery('<div class="font-w400 font-size-xs text-muted"></div>').addClass(own ? 'text-right' : 'text-left');
+                    let gallery = jQuery('<div class="support-attachments"></div>');
 
-                    if (attachments){
-                        attachment = '<div>';
-                        $.each(attachments, function (index, img) {
-                            attachment += '<img height="50px" class="mr-10" src="/'+img+'">';
-                        });
-                        attachment += '</div>';
+                    jQuery.each(attachments || [], function (index, path) {
+                        if (typeof path === 'string' && /^Files\/support\/[A-Za-z0-9_-]+\.(jpg|png|gif)$/.test(path)) {
+                            gallery.append(jQuery('<a class="img-lightbox" target="_blank" rel="noopener"></a>').attr('href', '/' + path).append(jQuery('<img alt="">').attr('src', '/' + path)));
+                        }
+                    });
+
+                    if (gallery.children().length) {
+                        footer.append(gallery);
                     }
-                    /* Post it to its related window (if message level is 'self', make it stand out)*/
-                    chatWindow.append('<div class="' + classesMsgBase + ' ' + ((chatMsgLevel == '0') ? classesMsgSelf : classesMsgOther) + '" style="width: max-content;max-width: 75%;white-space: pre-line;">'
-                        + chatMsg/*.replace(/\n/g, '<br>')*/
-                        + '</div>'
-                        + '<div class="font-w400 font-size-xs text-muted ' + ((chatMsgLevel == '0') ? 'text-right' : 'text-left') + '">'
-                        + attachment
-                        + date_create
-                        +((chatMsgLevel == '0') ? ((reviewed == '1') ? ' <i class="fa fa-check" title="Read"></i>' : '') : '')
-                        +'</div>'
-                        + '</div>');
+
+                    footer.append(document.createTextNode(date_create || ''));
+
+                    if (own && reviewed == '1') {
+                        footer.append(' <i class="fa fa-check" title="Read"></i>');
+                    }
+
+                    chatWindow.append(
+                        jQuery('<div class="support-message"></div>')
+                            .addClass(classesMsgBase + ' ' + (own ? classesMsgSelf : classesMsgOther))
+                            .append(this.messageNodes(chatMsg)),
+                        footer
+                    );
 
                     /* Scroll the message list to the bottom*/
                     chatWindow.animate({ scrollTop: chatWindow[0].scrollHeight }, 0);
@@ -264,6 +275,20 @@
                         chatInput.val('');
                     }
                 }
+            }
+
+            static messageNodes(html) {
+                let body = new DOMParser().parseFromString(html, 'text/html').body;
+
+                return Array.prototype.map.call(body.childNodes, function (node) {
+                    let href = node.nodeName === 'A' ? node.getAttribute('href') || '' : '';
+
+                    if (/^https?:\/\//i.test(href)) {
+                        return jQuery('<a target="_blank" rel="noopener noreferrer"></a>').attr('href', href).text(node.textContent)[0];
+                    }
+
+                    return document.createTextNode(node.textContent);
+                });
             }
 
             /*
@@ -313,7 +338,7 @@
             tabs.addTab({
                 id: 'chat-window' + data.head.tid,
                 title: '<img class="img-avatar img-avatar16" src="/template/panel/assets/media/avatars/avatar.png" alt=""><span class="ml-5">' + theme + '</span>',
-                html: '<div class="js-chat-talk block-content block-content-full text-wrap-break-word overflow-y-auto" data-chat-id="' + data.head.tid + '" style="height: 140px;">' +
+                html: '<div class="js-chat-talk js-gallery block-content block-content-full text-wrap-break-word overflow-y-auto" data-chat-id="' + data.head.tid + '" style="height: 140px;">' +
                     '<div class="font-size-sm font-italic text-muted text-center mt-20 mb-10">Ticket №: ' + data.head.tid + '</div>' +
                     '</div>' +
                     '<div class="js-chat-form block-content block-content-full block-content-sm bg-body-light">' +
@@ -335,6 +360,7 @@
             $.each(data.msg, function (index, ticket) {
                 BeCompChat.addMessage(data.head.tid, ticket.text, ticket.attachments, ticket.date_create,ticket.reviewed, ticket.answer);
             });
+            Codebase.helpers('magnific-popup');
         };
         window.sendTicket = function (data) {
             $('textarea[data-in-id='+data.tid+']').val('');
@@ -351,12 +377,15 @@
 
 
         window.FileUploaderInit = function(){
-            $('input[name="files"]').unbind();
-            $('input[name="files"]').fileuploader({
+            let inputs = $('input[name="files"]').filter(function () {
+                return !$.fileuploader.getInstance(this);
+            });
+            inputs.unbind();
+            inputs.fileuploader({
 
-                limit: 5,
+                limit: {$limits.files},
                 extensions: ['jpg', 'gif', 'png',],
-                fileMaxSize: 2,
+                fileMaxSize: {$limits.size},
                 changeInput: ' ',
                 theme: 'thumbnails',
                 enableApi: true,
@@ -481,6 +510,8 @@
                 }else{
                     $('#char_id').append('<option value="0">{$error_account_char_not_found}</option>');
                 }
+            } else {
+                $('#char_id').html('<option value="0">{$form_title_char_select}</option>');
             }
         });
 

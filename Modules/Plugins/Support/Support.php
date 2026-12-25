@@ -40,6 +40,9 @@ class Support extends MainModulesClass
     public function onAjax()
     {
 
+        if (!$this->isEnabled())
+            return array();
+
         return array(
             'get_all_ticket' => function () { return $this->func->ajax_get_all_ticket(); },
             'open_ticket' => function () { return $this->func->ajax_open_ticket(); },
@@ -57,6 +60,9 @@ class Support extends MainModulesClass
 
     public function renderWindow()
     {
+        if (!$this->isEnabled())
+            return array();
+
         $content = array(
 
             '/panel/support' => array(
@@ -77,6 +83,14 @@ class Support extends MainModulesClass
 
         return $content;
         //return isset($content[$uri]) ? $content[$uri] : false;
+    }
+
+    private function isEnabled()
+    {
+        $controller = get_instance();
+
+        return $controller->check_plugin('support')
+            && !empty($controller->config['project']['server_menu'][$controller->get_sid()]['support']);
     }
 
     /*

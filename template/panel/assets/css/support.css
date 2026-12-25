@@ -1,0 +1,19 @@
+.cc-selector-2 ~ .invalid-feedback {
+    display: block;
+}
+
+.support-message {
+    width: max-content;
+    max-width: 75%;
+    white-space: pre-line;
+}
+
+.support-attachments a {
+    display: inline-block;
+    margin-right: 10px;
+    cursor: zoom-in;
+}
+
+.support-attachments img {
+    height: 50px;
+}

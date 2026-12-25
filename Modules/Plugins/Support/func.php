@@ -5,11 +5,16 @@ namespace Support;
 
 
 use ApiLib\GlobalApi;
+use Modules\Plugins\Support\Attachments\AttachmentException;
+use Modules\Plugins\Support\Attachments\AttachmentStorage;
 
 class func
 {
 
+    const BASE_CATEGORY_LAST_ID = 9;
+
     public $this_main = false;
+    private $settings = array();
     //Language/support.lang.php
     public $category = array(
         //0 => 'Выберите категорию',
@@ -75,6 +80,7 @@ class func
     {
         /**@var $this_main \Modules\Plugins\Support\Support*/
         $this->this_main = $this_main;
+        $this->settings = getConfig('support') ?: array();
 
         if (isset(get_instance()->config['payment_system']['sorting_pay'])) {
             $this->payment_list = get_instance()->config['payment_system']['sorting_pay'];
@@ -115,7 +121,10 @@ class func
     public function widget_ticket_index(){
 
         get_instance()->seo->addTeg('head', 'bpdt_css', 'link', array('rel' => 'stylesheet', 'href' => VIEWPATH.'/panel/assets/js/plugins/bootstrap-dynamic-tabs/bootstrap-dynamic-tabs.css'));
+        get_instance()->seo->addTeg('head', 'support_css', 'link', array('rel' => 'stylesheet', 'href' => VIEWPATH.'/panel/assets/css/support.css?v='.filemtime(ROOT_DIR.VIEWPATH.'/panel/assets/css/support.css')));
         get_instance()->seo->addTeg('footer', 'bpdt_js', 'script', array('src' => VIEWPATH.'/panel/assets/js/plugins/bootstrap-dynamic-tabs/bootstrap-dynamic-tabs.js'));
+        get_instance()->seo->addTeg('head', 'magnific_css', 'link', array('rel' => 'stylesheet', 'href' => VIEWPATH.'/panel/assets/js/plugins/magnific-popup/magnific-popup.css'));
+        get_instance()->seo->addTeg('footer', 'magnific_js', 'script', array('src' => VIEWPATH.'/panel/assets/js/plugins/magnific-popup/jquery.magnific-popup.min.js'));
 
         return get_instance()->fenom->fetch(
             get_tpl_file('widget_ticket_index.tpl', get_class($this->this_main)),
@@ -123,7 +132,9 @@ class func
                 array(
                     'content_ticket_list' => $this->fragment_ticket_list(),
                     'char_list' => get_instance()->session->getGameChars(),
-                    'new_ticket_form' => $this->new_ticket_form(0, false)
+                    'new_ticket_form' => $this->new_ticket_form(0, false),
+                    'base_categories' => $this->has_settings() ? array_column($this->categories(), 'base_id') : range(1, 9),
+                    'limits' => $this->limits()
 
                 ),
                 get_lang('support.lang')
@@ -253,47 +264,100 @@ class func
 
     }
 
-    public function attachments(){
+    private function attachments(){
 
+        $limits = $this->limits();
 
-        // initialize FileUploader
-        $FileUploader = new \FileUploader('files', array(
-            'limit' => LIMIT_FILES,
-            'maxSize' => null,
-            'fileMaxSize' => MAX_SIZE,
-            'extensions' => ['jpg', 'gif', 'png',],
-            'required' => false,
-            'uploadDir' => ROOT_DIR.'/Files/support/',
-            'title' => ['auto', 12],
-            'replace' => true,
-            'editor' => array(
-                'maxWidth' => null,
-                'maxHeight' => null,
-                'crop' => false,
-                'quality' => 70
-            ),
-            'listInput' => true,
-            'files' => null
-        ));
+        try {
+            return (new AttachmentStorage(ROOT_DIR))->save($this->uploaded_files(), $limits['files'], $limits['size']);
+        } catch (AttachmentException $e) {
+            return array('error' => $this->attachment_error($e));
+        }
 
-        // call to upload the files
-        $data = $FileUploader->upload();
+    }
 
+    private function uploaded_files(){
 
-        if ($data['hasWarnings'] == false AND $data['isSuccess'] == false)
-            return null;
-        elseif($data['hasWarnings'] == true)
-            return array('error' => implode("<br>", $data['warnings']));
-        elseif($data['isSuccess'] == true){
-            $files = array();
-            foreach ($data['files'] as $f){
-                if ($f['uploaded'])
-                    $files[] = $f['file'];
+        $files = $_FILES['files'] ?? null;
+
+        if (!is_array($files) OR !isset($files['name'], $files['tmp_name'], $files['error']))
+            return array();
+
+        $names = (array) $files['name'];
+        $tmp_names = (array) $files['tmp_name'];
+        $errors = (array) $files['error'];
+        $chosen = $this->chosen_files();
+        $uploads = array();
+
+        foreach ($names as $i => $name) {
+
+            if (!is_string($name) OR !is_string($tmp_names[$i] ?? null) OR !is_int($errors[$i] ?? null))
+                throw new AttachmentException(AttachmentException::UPLOAD);
+
+            if ($errors[$i] === UPLOAD_ERR_NO_FILE AND $name === '')
+                continue;
+
+            if ($chosen !== null) {
+                $key = array_search($name, $chosen, true);
+                if ($key === false)
+                    continue;
+                unset($chosen[$key]);
             }
-            return $files;
-        }else
+
+            $uploads[] = array('name' => $name, 'tmp_name' => $tmp_names[$i], 'error' => $errors[$i]);
+        }
+
+        return $uploads;
+    }
+
+    private function chosen_files(){
+
+        $list = $_POST['fileuploader-list-files'] ?? null;
+        $list = is_string($list) ? json_decode($list, true) : null;
+
+        if (!is_array($list))
             return null;
 
+        $names = array();
+        foreach ($list as $item) {
+            if (is_array($item) AND is_string($item['file'] ?? null) AND strpos($item['file'], '0:/') === 0)
+                $names[] = substr($item['file'], 3);
+        }
+
+        return $names;
+    }
+
+    private function attachment_error(AttachmentException $e){
+
+        $lang = get_lang('file.uploader.lang');
+        $name = htmlspecialchars($e->getFileName(), ENT_QUOTES, 'UTF-8');
+
+        switch ($e->getReason()) {
+            case AttachmentException::TYPE:
+                return $lang['accepted_file_types'] . $name;
+            case AttachmentException::SIZE:
+                return $name . $lang['max_file_size'];
+            case AttachmentException::COUNT:
+                return $lang['max_number_of_files'];
+            case AttachmentException::STORAGE:
+                return $lang['invalid_folder_path'];
+            default:
+                return $lang[$e->getCode()] ?? $lang['default'];
+        }
+    }
+
+    private function delete_refused_attachments(array $vars, array $response){
+
+        if (empty($vars['attachments']))
+            return;
+
+        if ($response['ok'])
+            $refused = isset($response['error']) || !isset($response['response']->data->user_data);
+        else
+            $refused = $response['http_code'] >= 400 && $response['http_code'] < 500;
+
+        if ($refused)
+            (new AttachmentStorage(ROOT_DIR))->delete($vars['attachments']);
     }
 
     public function ajax_create_ticket(){
@@ -306,33 +370,39 @@ class func
         else
             $vars['category'] = $_REQUEST['category'];
 
-        if (!isset($_REQUEST['details']) OR empty($_REQUEST['details']))
+        $is_base_category = (int) $vars['category'] <= self::BASE_CATEGORY_LAST_ID;
+
+        if ($is_base_category AND empty($_REQUEST['details']))
             return get_instance()->ajaxmsg->notify(get_lang('support.lang')['support_ajax_empty_details'])->danger();
         else
-            $vars['details'] = $_REQUEST['details'];
+            $vars['details'] = $_REQUEST['details'] ?? null;
 
-        if (!isset($_REQUEST['title']) OR empty($_REQUEST['title']))
+        if ($is_base_category AND empty($_REQUEST['title']))
             return get_instance()->ajaxmsg->notify(get_lang('support.lang')['support_ajax_empty_title'])->danger();
         else
-            $vars['title'] = $_REQUEST['title'];
+            $vars['title'] = $_REQUEST['title'] ?? null;
 
-        if (!isset($_REQUEST['message']) OR empty($_REQUEST['message']))
+        if ($is_base_category AND empty($_REQUEST['message']))
             return get_instance()->ajaxmsg->notify(get_lang('support.lang')['support_ajax_empty_message'])->danger();
         else
-            $vars['message'] = $_REQUEST['message'];
-
-        $attachments = $this->attachments();
-        if (!empty($attachments)){
-            if (isset($attachments['error']))
-                return get_instance()->ajaxmsg->notify($attachments['error'])->danger();
-            else
-                $vars['attachments'] = $attachments;
-        }
-
+            $vars['message'] = $_REQUEST['message'] ?? null;
 
         if (get_instance()->session->isLogin()) {
 
-            $response = $api->create_ticket($vars);
+            $attachments = $this->attachments();
+            if (isset($attachments['error']))
+                return get_instance()->ajaxmsg->notify($attachments['error'])->danger();
+            elseif (!empty($attachments))
+                $vars['attachments'] = $attachments;
+
+            if ($is_base_category) {
+                $response = $api->create_ticket($vars);
+            } else {
+                $api = new \ApiLib\v2\Plugins\Support();
+                $response = $api->createTicket($vars);
+            }
+
+            $this->delete_refused_attachments($vars, $response);
 
             if ($response['ok']) {
 
@@ -381,23 +451,22 @@ class func
         else
             $vars['tid'] = intval($_REQUEST['ticket_id']);
 
-        if (!isset($_REQUEST['message']) OR empty($_REQUEST['message']))
+        if (empty($_REQUEST['message']) OR !is_string($_REQUEST['message']))
             return get_instance()->ajaxmsg->notify(get_lang('support.lang')['support_ajax_empty_message'])->danger();
         else
             $vars['message'] = $_REQUEST['message'];
 
-        $attachments = $this->attachments();
-        if (!empty($attachments)){
-            if (isset($attachments['error']))
-                return get_instance()->ajaxmsg->notify($attachments['error'])->danger();
-            else
-                $vars['attachments'] = $attachments;
-        }
-
-
         if (get_instance()->session->isLogin()) {
 
+            $attachments = $this->attachments();
+            if (isset($attachments['error']))
+                return get_instance()->ajaxmsg->notify($attachments['error'])->danger();
+            elseif (!empty($attachments))
+                $vars['attachments'] = $attachments;
+
             $response = $api->answer_ticket($vars);
+
+            $this->delete_refused_attachments($vars, $response);
 
             if ($response['ok']) {
 
@@ -418,7 +487,7 @@ class func
 
                         $message = array(
                             'tid' => $vars['tid'],
-                            'text' => $vars['message'],
+                            'text' => htmlspecialchars($vars['message'], ENT_QUOTES, 'UTF-8'),
                             'attachments' => isset($vars['attachments']) ? $vars['attachments'] : null,
                             'date_create' => date("Y-m-d H:i:s"),
                         );
@@ -493,6 +562,23 @@ class func
                 $param = array();
         }
 
+        $lang = get_lang('support.lang');
+        $limits = $this->limits();
+        $lang['form_title_title_files'] = strtr($lang['form_title_title_files'], array('{files}' => $limits['files'], '{size}' => $limits['size']));
+
+        if ($this->has_settings()) {
+            $category = $this->find_category((int) $type);
+            $type = $category['id'] ?? 0;
+            $lang['category'] = array_column($this->categories(), 'name', 'id');
+
+            $template = 'template_ticket_fields.tpl';
+            $param = array(
+                'fields' => $this->category_fields($category),
+                'payments' => array_filter($this->payment_list, function ($system) {
+                    return (get_instance()->config['payment_system'][$system] ?? false) === true;
+                }),
+            );
+        }
 
         return get_instance()->fenom->fetch(
             get_tpl_file('new_ticket_form.tpl', get_class($this->this_main)),
@@ -500,11 +586,75 @@ class func
                 array(
                     'ajax' => $ajax,
                     'category_select' => $type,
-                    'template_ticket' => get_instance()->fenom->fetch(get_tpl_file($template, get_class($this->this_main)),array_merge($param,get_lang('support.lang'))),
+                    'template_ticket' => get_instance()->fenom->fetch(get_tpl_file($template, get_class($this->this_main)),array_merge($param,$lang)),
                 ),
-                get_lang('support.lang')
+                $lang
             )
         );
+    }
+
+    private function has_settings(){
+        return !empty($this->settings['categories']);
+    }
+
+    private function categories(){
+
+        $categories = array();
+        foreach ($this->settings['categories'] ?? array() as $category) {
+            $name = $this->translate($category['names']);
+            if ((int) $category['status'] === 1 AND $name !== '')
+                $categories[$category['id']] = array('name' => $name) + $category;
+        }
+
+        return $categories;
+    }
+
+    private function find_category($id){
+
+        $categories = $this->categories();
+        if (isset($categories[$id]))
+            return $categories[$id];
+
+        foreach ($categories as $category) {
+            if ($id > 0 AND (int) $category['base_id'] === $id)
+                return $category;
+        }
+
+        return reset($categories) ?: array();
+    }
+
+    private function category_fields($category){
+
+        $fields = array();
+        foreach ($category['fields'] ?? array() as $field) {
+            $fields[] = array(
+                'key' => $field['key'],
+                'type' => $field['type'],
+                'required' => (int) $field['required'] === 1,
+                'label' => $this->translate($field['labels']),
+                'hint' => $this->translate($field['hints']),
+                'options' => array_filter(array_map(array($this, 'translate'), $field['options'] ?? array()), 'strlen'),
+            );
+        }
+
+        return $fields;
+    }
+
+    private function limits(){
+
+        $player = $this->settings['attachments']['player'] ?? array();
+
+        return array(
+            'files' => max(1, (int) ($player['max_files'] ?? LIMIT_FILES)),
+            'size' => max(1, (int) ($player['max_size_mb'] ?? MAX_SIZE)),
+        );
+    }
+
+    private function translate($texts){
+
+        $text = (string) ($texts[select_lang()] ?? '');
+
+        return $text !== '' ? $text : (string) ($texts[get_instance()->config['site']['language_active']] ?? '');
     }
 
 }

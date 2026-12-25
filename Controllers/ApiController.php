@@ -2,9 +2,13 @@
 
 use Curl\XMLFormatter;
 use GitHub\Repository;
+use Modules\Plugins\Support\Attachments\AttachmentException;
+use Modules\Plugins\Support\Attachments\AttachmentStorage;
 
 class ApiController extends \Controller
 {
+
+    const SUPPORT_ATTACHMENT_MAX_AGE = 300;
 
     public function __construct()
     {
@@ -293,6 +297,76 @@ class ApiController extends \Controller
             echo (new \Curl\XMLFormatter())->format(array("title" => "Update Error!","text" => "Error! Not found cfg!", "status" => "error"));
         }
 
+    }
+
+    public function support()
+    {
+
+        $this->authorizeRequest();
+
+        if (isset($_POST['cfg'])) {
+
+            $config = unserialize($_POST['cfg'], ['allowed_classes' => false]);
+
+            if(is_array($config) && SaveConfig($config, 'support')) {
+                echo (new \Curl\XMLFormatter())->format(array("title" => "Update success!","text" => "Successfully updated the project settings!", "status" => "success"));
+            } else {
+                echo (new \Curl\XMLFormatter())->format(array("title" => "Update Error!","text" => "Error! Failed to update configuration!", "status" => "error"));
+            }
+        } else {
+            echo (new \Curl\XMLFormatter())->format(array("title" => "Update Error!","text" => "Error! Not found cfg!", "status" => "error"));
+        }
+
+    }
+
+    public function support_attachment()
+    {
+
+        $this->authorizeRequest();
+
+        if (!$this->check_plugin('support')) {
+            $this->refuseAttachment('plugin', 403);
+        }
+
+        $ticketId = $_POST['ticket_id'] ?? null;
+        $time = $_POST['time'] ?? null;
+        $checksum = $_POST['checksum'] ?? null;
+
+        if (
+            !is_string($ticketId) || !ctype_digit($ticketId) || (int) $ticketId < 1
+            || !is_string($time) || !ctype_digit($time)
+            || !is_string($checksum) || !preg_match('/^[0-9a-f]{64}\z/', $checksum)
+        ) {
+            $this->refuseAttachment('fields', 400);
+        }
+
+        if (abs(time() - (int) $time) > self::SUPPORT_ATTACHMENT_MAX_AGE) {
+            $this->refuseAttachment('time', 403);
+        }
+
+        $file = $_FILES['file'] ?? null;
+
+        if (!is_array($file) || !is_string($file['name'] ?? null) || !is_string($file['tmp_name'] ?? null) || !is_int($file['error'] ?? null)) {
+            $this->refuseAttachment('file', 400);
+        }
+
+        $settings = getConfig('support') ?: array();
+        $maxSizeMb = max(1, (int) ($settings['attachments']['staff']['max_size_mb'] ?? MAX_SIZE));
+
+        try {
+            $paths = (new AttachmentStorage(ROOT_DIR))->save(array(array('checksum' => $checksum) + $file), 1, $maxSizeMb);
+        } catch (AttachmentException $e) {
+            $this->refuseAttachment($e->getReason(), $e->getReason() === AttachmentException::STORAGE ? 500 : 400);
+        }
+
+        echo (new XMLFormatter())->format(array('path' => $paths[0]));
+
+    }
+
+    private function refuseAttachment(string $reason, int $statusCode)
+    {
+        http_response_code($statusCode);
+        exit((new XMLFormatter())->format(array('error' => $reason)));
     }
 
     public function money_withdrawal()
