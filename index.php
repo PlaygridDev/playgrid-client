@@ -165,6 +165,7 @@ $ignore_detect_lang_page = array(
 
     // Добавьте ниже URI вебхуков для обработки платежей
     '/payment/webhook/frekassa',
+    '/payment/webhook/paypalych',
 );
 
 $search_get = strstr($_SERVER['REQUEST_URI'], '?', true);

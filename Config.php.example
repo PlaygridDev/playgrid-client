@@ -149,6 +149,7 @@ define('MAX_SIZE', 2);    // Максимальный размер файла (�
  */
 define('PAYMENT_INTEGRATIONS', [
     //'freekassa' => \Modules\Globals\Donations\Integrations\Handlers\FreeKassa::class,
+    //'paypalych' => \Modules\Globals\Donations\Integrations\Handlers\PayPalych::class,
 ]);
 
 }

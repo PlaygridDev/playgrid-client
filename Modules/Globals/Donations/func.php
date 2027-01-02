@@ -539,6 +539,7 @@ class func
                             }
 
                             $orderData['order_id'] = (string) $response["response"]->order_id;
+                            $orderData['amount'] = (string) ($response["response"]->amount ?? '');
                             $orderData = array_merge($orderData, $vars);
 
                             try {
@@ -722,6 +723,7 @@ class func
                         }
 
                         $orderData['order_id'] = (string) $response["response"]->order_id;
+                        $orderData['amount'] = (string) ($response["response"]->amount ?? '');
                         $orderData = array_merge($orderData, $vars);
 
                         try {
